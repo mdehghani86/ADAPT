@@ -1,0 +1,4487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADAPT - AI Portfolio Optimization Platform</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #1f2937;
+            line-height: 1.4;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Page Sections */
+        .page-section {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+
+        .page-section.active {
+            display: block;
+            opacity: 1;
+        }
+
+        /* GenAI Indicator */
+        .genai-indicator {
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        }
+
+        .genai-dot {
+            width: 6px;
+            height: 6px;
+            background: white;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .header {
+            background: white;
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 15px;
+            border-left: 3px solid #2563eb;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 800;
+            color: #2563eb;
+            margin-bottom: 4px;
+            letter-spacing: -0.5px;
+        }
+
+        .tagline {
+            font-size: 11px;
+            color: #6b7280;
+            font-weight: 400;
+        }
+
+        /* Progress Steps */
+        .progress-bar {
+            background: white;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .progress-step {
+            flex: 1;
+            text-align: center;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .progress-step::after {
+            content: '';
+            position: absolute;
+            top: 12px;
+            right: -50%;
+            width: 100%;
+            height: 1px;
+            background: #e5e7eb;
+            z-index: 0;
+        }
+
+        .progress-step:last-child::after {
+            display: none;
+        }
+
+        .progress-circle {
+            width: 24px;
+            height: 24px;
+            margin: 0 auto 4px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            color: #9ca3af;
+            position: relative;
+            z-index: 1;
+        }
+
+        .progress-circle.active {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: white;
+        }
+
+        .progress-circle.ai-enabled {
+            position: relative;
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            border-color: #2563eb;
+        }
+
+        .progress-circle.ai-enabled::after {
+            content: 'AI';
+            position: absolute;
+            bottom: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 7px;
+            color: #2563eb;
+            font-weight: 700;
+            background: white;
+            padding: 1px 3px;
+            border-radius: 3px;
+            border: 1px solid #2563eb;
+        }
+
+        .progress-label {
+            font-size: 9px;
+            color: #6b7280;
+        }
+
+        /* Main Content */
+        .main-content {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .step-number, .step-number-icon {
+            width: 24px;
+            height: 24px;
+            background: #2563eb;
+            color: white;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* Navigation */
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .nav-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+        }
+
+        .nav-btn.secondary {
+            background: white;
+            color: #6b7280;
+            border: 1px solid #e5e7eb;
+        }
+
+        .nav-btn.secondary:hover {
+            border-color: #2563eb;
+            color: #2563eb;
+        }
+
+        .nav-btn.primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .nav-btn.primary:hover:not(:disabled) {
+            background: #1d4ed8;
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Shared Button Styles */
+        .btn-primary {
+            padding: 10px 20px;
+            font-size: 13px;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            cursor: pointer;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+
+        /* Loading State */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid #e5e7eb;
+            border-top: 3px solid #2563eb;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 11px;
+            color: #6b7280;
+        }
+
+        /* Info Icon and Tooltip */
+        .info-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 14px;
+            height: 14px;
+            background: #dbeafe;
+            border: 1px solid #3b82f6;
+            border-radius: 50%;
+            color: #2563eb;
+            font-size: 9px;
+            font-weight: 700;
+            cursor: help;
+            margin-left: 4px;
+            position: relative;
+        }
+
+        .info-tooltip {
+            position: absolute;
+            left: 20px;
+            top: -5px;
+            background: linear-gradient(135deg, #eff6ff, #e0f2fe);
+            border: 1px solid #3b82f6;
+            border-radius: 6px;
+            padding: 10px 12px;
+            width: 240px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s ease;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .info-icon:hover .info-tooltip {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .info-tooltip::before {
+            content: '';
+            position: absolute;
+            left: -4px;
+            top: 8px;
+            width: 8px;
+            height: 8px;
+            background: #eff6ff;
+            border-left: 1px solid #3b82f6;
+            border-bottom: 1px solid #3b82f6;
+            transform: rotate(45deg);
+        }
+
+        .tooltip-title {
+            font-size: 10px;
+            font-weight: 700;
+            color: #1e3a8a;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .tooltip-text {
+            font-size: 9px;
+            color: #475569;
+            line-height: 1.4;
+            text-align: left;
+            font-weight: normal;
+        }
+
+        .tooltip-text .tooltip-line {
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .tooltip-text .tooltip-bullet {
+            display: block;
+            margin-left: 8px;
+            margin-bottom: 2px;
+        }
+
+        /* PAGE 0: Welcome Styles */
+        .api-status-row {
+            background: white;
+            border-radius: 8px;
+            padding: 10px 15px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #e5e7eb;
+        }
+
+        .api-status-label {
+            font-size: 11px;
+            color: #6b7280;
+            font-weight: 500;
+            margin-right: 15px;
+        }
+
+        .api-indicators {
+            display: flex;
+            gap: 20px;
+            flex: 1;
+        }
+
+        .api-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            color: #374151;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+        }
+
+        .status-dot.inactive {
+            background: #dc2626;
+            box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2);
+        }
+
+        .api-config-btn {
+            padding: 4px 10px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .api-config-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .process-flow {
+            background: white;
+            border-radius: 8px;
+            padding: 15px 10px;
+            margin-bottom: 15px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+        }
+
+        .flow-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .flow-steps {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            position: relative;
+            overflow-x: auto;
+            padding: 0 5px;
+        }
+
+        .flow-connector {
+            position: absolute;
+            top: 15px;
+            left: 30px;
+            right: 30px;
+            height: 1px;
+            background: #e5e7eb;
+            z-index: 0;
+        }
+
+        .flow-step {
+            flex: 0 0 auto;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            min-width: 60px;
+        }
+
+        .step-circle {
+            width: 30px;
+            height: 30px;
+            margin: 0 auto 5px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        .step-circle.genai {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: white;
+        }
+
+        .step-name {
+            font-size: 9px;
+            font-weight: 600;
+            color: #374151;
+            line-height: 1.2;
+        }
+
+        .genai-label {
+            font-size: 7px;
+            color: #2563eb;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        .api-status-panel {
+            background: #f0fdf4;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #86efac;
+        }
+
+        .api-status-header {
+            color: #15803d;
+            font-size: 12px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .status-item {
+            background: #d1fae5;
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            border: 1px solid #a7f3d0;
+        }
+
+        .status-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .status-content {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-icon {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #10b981;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 7px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .status-text {
+            font-size: 11px;
+            color: #065f46;
+            font-weight: 500;
+        }
+
+        .description-box {
+            background: white;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #2563eb;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .description-title {
+            color: #2563eb;
+            font-size: 14px;
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+
+        .description-text {
+            font-size: 11px;
+            color: #4b5563;
+            line-height: 1.4;
+        }
+
+        .config-section {
+            background: #f9fafb;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .config-section.visible {
+            display: block;
+        }
+
+        .config-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+
+        .input-group {
+            margin-bottom: 8px;
+        }
+
+        .input-label {
+            font-size: 9px;
+            color: #6b7280;
+            margin-bottom: 3px;
+            display: block;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 5px 8px;
+            border: 1px solid #e5e7eb;
+            border-radius: 4px;
+            font-size: 11px;
+            font-family: 'Monaco', monospace;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+        }
+
+        .start-section {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .start-message {
+            font-size: 11px;
+            color: #065f46;
+            margin-top: 6px;
+        }
+
+        .demo-banner {
+            background: #eff6ff;
+            border: 1px solid #3b82f6;
+            border-radius: 6px;
+            padding: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .demo-text {
+            color: #1e40af;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        /* PAGE 1: Expert Generation Styles */
+        .config-panel {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .config-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            padding: 8px 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+        }
+
+        .slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 4px;
+            background: #e5e7eb;
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #2563eb;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .slider-value {
+            background: #2563eb;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .select-field {
+            padding: 8px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 11px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .select-field:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+        }
+
+        .textarea-field {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 11px;
+            resize: vertical;
+            min-height: 60px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .textarea-field:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+        }
+
+        .generate-btn {
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0 auto;
+        }
+
+        .generate-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .experts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .expert-card {
+            background: white;
+            border: 1px solid #dbeafe;
+            border-left: 3px solid #2563eb;
+            border-radius: 6px;
+            padding: 12px;
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 3px rgba(37, 99, 235, 0.05);
+        }
+
+        .expert-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+            border-color: #3b82f6;
+        }
+
+        .expert-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eff6ff;
+        }
+
+        .expert-number {
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            color: white;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+        }
+
+        .expert-type {
+            background: linear-gradient(135deg, #eff6ff, #dbeafe);
+            color: #1e3a8a;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .expert-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1e3a8a;
+            margin-bottom: 8px;
+        }
+
+        .expert-detail {
+            font-size: 9px;
+            color: #475569;
+            line-height: 1.3;
+            margin-bottom: 6px;
+            padding-left: 8px;
+            position: relative;
+        }
+
+        .expert-detail::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: #3b82f6;
+        }
+
+        .expert-detail strong {
+            color: #1e3a8a;
+            font-weight: 600;
+            display: inline-block;
+            min-width: 55px;
+        }
+
+        /* PAGE 2: AHP Analysis Styles */
+        .expert-summary {
+            background: #eff6ff;
+            border: 1px solid #3b82f6;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 15px;
+            font-size: 11px;
+        }
+
+        .expert-summary-title {
+            color: #1e3a8a;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .expert-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .expert-badge {
+            background: white;
+            color: #2563eb;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 9px;
+            font-weight: 500;
+        }
+
+        .criteria-container {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .criteria-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .criteria-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .add-custom-btn {
+            background: #6b7280;
+            color: white;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .add-custom-btn:hover {
+            background: #4b5563;
+        }
+
+        .criteria-categories {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .category-box {
+            background: white;
+            border-radius: 6px;
+            padding: 12px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .category-name {
+            font-size: 11px;
+            font-weight: 600;
+            color: #1e3a8a;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .category-icon {
+            width: 16px;
+            height: 16px;
+            background: #dbeafe;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+        }
+
+        .criteria-item {
+            display: flex;
+            align-items: center;
+            padding: 6px;
+            margin-bottom: 6px;
+            background: #f9fafb;
+            border-radius: 4px;
+            border: 1px solid #e5e7eb;
+            transition: all 0.2s ease;
+        }
+
+        .criteria-item:hover {
+            background: #eff6ff;
+            border-color: #3b82f6;
+        }
+
+        .criteria-checkbox {
+            margin-right: 8px;
+            cursor: pointer;
+        }
+
+        .criteria-label {
+            font-size: 10px;
+            color: #374151;
+            flex: 1;
+            cursor: pointer;
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 20px auto;
+        }
+
+        .analyze-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .results-section {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .results-section.visible {
+            display: block;
+        }
+
+        .weights-container {
+            background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid #3b82f6;
+            margin-bottom: 15px;
+        }
+
+        .weights-header {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e3a8a;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .show-matrix-btn {
+            background: white;
+            color: #2563eb;
+            border: 1px solid #2563eb;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .show-matrix-btn:hover {
+            background: #eff6ff;
+        }
+
+        .weights-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .weight-category {
+            background: white;
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        .weight-category-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #1e3a8a;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .weight-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .weight-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .weight-rank {
+            width: 18px;
+            height: 18px;
+            background: #2563eb;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: 700;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+
+        .weight-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .weight-name {
+            font-size: 10px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .weight-bar {
+            background: #e0f2fe;
+            border-radius: 3px;
+            height: 14px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .weight-fill {
+            background: linear-gradient(90deg, #2563eb, #3b82f6);
+            height: 100%;
+            transition: width 0.5s ease;
+        }
+
+        .weight-percentage {
+            font-size: 10px;
+            font-weight: 700;
+            color: #2563eb;
+            margin-left: 8px;
+            min-width: 35px;
+            text-align: right;
+        }
+
+        .matrix-section {
+            display: none;
+            margin-top: 15px;
+            background: white;
+            border-radius: 6px;
+            padding: 12px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .matrix-section.visible {
+            display: block;
+        }
+
+        .expert-matrices {
+            display: grid;
+            gap: 12px;
+        }
+
+        .matrix-card {
+            background: #f9fafb;
+            border-radius: 6px;
+            padding: 10px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .matrix-expert-name {
+            font-size: 11px;
+            font-weight: 600;
+            color: #1e3a8a;
+            margin-bottom: 8px;
+        }
+
+        .matrix-table {
+            width: 100%;
+            font-size: 9px;
+            border-collapse: collapse;
+        }
+
+        .matrix-table th,
+        .matrix-table td {
+            padding: 4px;
+            text-align: center;
+            border: 1px solid #e5e7eb;
+        }
+
+        .matrix-table th {
+            background: #eff6ff;
+            font-weight: 600;
+            color: #1e3a8a;
+        }
+
+        .matrix-table td {
+            background: white;
+        }
+
+        .matrix-diagonal {
+            background: #f0f9ff !important;
+            font-weight: 600;
+        }
+
+        /* PAGE 3: Stock Selection Styles */
+        .selection-layout {
+            display: grid;
+            grid-template-columns: 1fr 280px;
+            gap: 15px;
+        }
+
+        .filter-controls {
+            background: #f8fafc;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .filter-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .search-box {
+            flex: 1;
+            padding: 5px 8px;
+            border: 1px solid #e5e7eb;
+            border-radius: 4px;
+            font-size: 10px;
+        }
+
+        .filter-btn {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid #e5e7eb;
+            background: white;
+            transition: all 0.2s ease;
+        }
+
+        .filter-btn:hover {
+            border-color: #2563eb;
+            color: #2563eb;
+        }
+
+        .filter-btn.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        .action-btn {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            background: #6b7280;
+            color: white;
+        }
+
+        .action-btn:hover {
+            background: #4b5563;
+        }
+
+        .stock-list-container {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            height: 400px;
+            overflow-y: auto;
+        }
+
+        .stock-list-header {
+            position: sticky;
+            top: 0;
+            background: #f8fafc;
+            padding: 6px 8px;
+            border-bottom: 1px solid #e5e7eb;
+            display: grid;
+            grid-template-columns: 30px 60px 1fr 50px 50px;
+            gap: 8px;
+            font-size: 9px;
+            font-weight: 600;
+            color: #6b7280;
+        }
+
+        .stock-item {
+            display: grid;
+            grid-template-columns: 30px 60px 1fr 50px 50px;
+            gap: 8px;
+            padding: 4px 8px;
+            border-bottom: 1px solid #f3f4f6;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.1s ease;
+        }
+
+        .stock-item:hover {
+            background: #f8fafc;
+        }
+
+        .stock-item.selected {
+            background: #eff6ff;
+        }
+
+        .stock-checkbox {
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+        }
+
+        .stock-symbol {
+            font-size: 10px;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .stock-name {
+            font-size: 9px;
+            color: #6b7280;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .stock-sector {
+            font-size: 8px;
+            padding: 2px 4px;
+            border-radius: 3px;
+            text-align: center;
+        }
+
+        .sector-tech { background: #dbeafe; color: #1e40af; }
+        .sector-finance { background: #d1fae5; color: #065f46; }
+        .sector-health { background: #fce7f3; color: #831843; }
+        .sector-consumer { background: #fed7aa; color: #92400e; }
+        .sector-energy { background: #fef3c7; color: #78350f; }
+
+        .stock-metric {
+            font-size: 9px;
+            color: #374151;
+            text-align: right;
+        }
+
+        .selected-panel {
+            background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+            border-radius: 6px;
+            padding: 12px;
+            border: 1px solid #3b82f6;
+        }
+
+        .selected-header {
+            font-size: 11px;
+            font-weight: 600;
+            color: #1e3a8a;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .selected-count {
+            background: white;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 10px;
+        }
+
+        .selected-list {
+            background: white;
+            border-radius: 4px;
+            padding: 8px;
+            min-height: 100px;
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .selected-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px;
+            margin-bottom: 4px;
+            background: #f8fafc;
+            border-radius: 4px;
+            font-size: 10px;
+        }
+
+        .selected-item:hover {
+            background: #eff6ff;
+        }
+
+        .remove-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            font-size: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .quick-actions {
+            margin-bottom: 10px;
+        }
+
+        .quick-actions-row {
+            display: flex;
+            gap: 4px;
+        }
+
+        .quick-btn-small {
+            flex: 1;
+            padding: 4px;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 3px;
+            font-size: 9px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .quick-btn-small:hover {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        /* PAGE 4: Data Collection Styles */
+        .collection-status {
+            background: linear-gradient(135deg, #eff6ff, #e0f2fe);
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .status-text {
+            font-size: 11px;
+            color: #1e3a8a;
+            font-weight: 500;
+        }
+
+        .refresh-btn {
+            padding: 4px 10px;
+            background: white;
+            border: 1px solid #2563eb;
+            color: #2563eb;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .refresh-btn:hover {
+            background: #2563eb;
+            color: white;
+        }
+
+        .data-table-container {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+        }
+
+        .data-table th {
+            background: #f8fafc;
+            padding: 6px;
+            text-align: left;
+            font-weight: 600;
+            color: #475569;
+            border-bottom: 2px solid #e5e7eb;
+            position: sticky;
+            top: 0;
+        }
+
+        .data-table td {
+            padding: 6px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .data-table tr:hover {
+            background: #f8fafc;
+        }
+
+        .symbol-cell {
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .change-positive {
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .change-negative {
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        .sentiment-cell {
+            position: relative;
+            cursor: help;
+        }
+
+        .sentiment-badge {
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 9px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .sentiment-positive {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .sentiment-neutral {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .sentiment-negative {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .sentiment-info-icon {
+            width: 12px;
+            height: 12px;
+            background: #2563eb;
+            color: white;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 7px;
+            cursor: pointer;
+        }
+
+        .sentiment-tooltip {
+            position: absolute;
+            top: 50%;
+            left: 100%;
+            transform: translateY(-50%);
+            margin-left: 10px;
+            background: white;
+            border: 2px solid #2563eb;
+            border-radius: 8px;
+            padding: 12px;
+            width: 320px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s ease;
+            z-index: 9999;
+        }
+
+        .sentiment-cell:hover .sentiment-tooltip {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* For first few rows, show tooltip below */
+        .data-table tbody tr:nth-child(1) .sentiment-tooltip,
+        .data-table tbody tr:nth-child(2) .sentiment-tooltip,
+        .data-table tbody tr:nth-child(3) .sentiment-tooltip {
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            margin-top: 10px;
+            margin-left: 0;
+        }
+
+        /* Arrow for top tooltips */
+        .data-table tbody tr:nth-child(1) .sentiment-tooltip::before,
+        .data-table tbody tr:nth-child(2) .sentiment-tooltip::before,
+        .data-table tbody tr:nth-child(3) .sentiment-tooltip::before {
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-top: none;
+            border-bottom: 8px solid #2563eb;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+        }
+
+        .data-table tbody tr:nth-child(1) .sentiment-tooltip::after,
+        .data-table tbody tr:nth-child(2) .sentiment-tooltip::after,
+        .data-table tbody tr:nth-child(3) .sentiment-tooltip::after {
+            display: none;
+        }
+
+        /* For last few rows, show tooltip above */
+        .data-table tbody tr:nth-last-child(1) .sentiment-tooltip,
+        .data-table tbody tr:nth-last-child(2) .sentiment-tooltip {
+            top: auto;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            margin-bottom: 10px;
+            margin-top: 0;
+            margin-left: 0;
+        }
+
+        .sentiment-tooltip::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: -8px;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+            border-right: 8px solid #2563eb;
+        }
+
+        .tooltip-header {
+            font-size: 11px;
+            font-weight: 700;
+            color: #1e3a8a;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .tooltip-section {
+            margin-bottom: 8px;
+        }
+
+        .tooltip-label {
+            font-size: 9px;
+            font-weight: 600;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+
+        .sentiment-score-bar {
+            height: 20px;
+            background: #f3f4f6;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+
+        .sentiment-score-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ef4444, #fbbf24, #10b981);
+            width: 50%;
+            position: relative;
+        }
+
+        .sentiment-score-marker {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 100%;
+            background: #1f2937;
+        }
+
+        .sentiment-score-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 9px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .news-list {
+            max-height: 80px;
+            overflow-y: auto;
+        }
+
+        .news-item {
+            font-size: 9px;
+            color: #374151;
+            margin-bottom: 3px;
+            padding-left: 8px;
+            position: relative;
+        }
+
+        .news-item::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: #6b7280;
+        }
+
+        .ai-reasoning {
+            background: linear-gradient(135deg, #eff6ff, #e0f2fe);
+            border-radius: 4px;
+            padding: 6px;
+            font-size: 9px;
+            color: #1e40af;
+            line-height: 1.3;
+        }
+
+        .confidence-level {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 9px;
+        }
+
+        .confidence-bar {
+            flex: 1;
+            height: 4px;
+            background: #e5e7eb;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: #2563eb;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        /* PAGE 5: TOPSIS Analysis Styles */
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 15px;
+        }
+
+        .weights-panel {
+            background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #3b82f6;
+        }
+
+        .weights-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #1e3a8a;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .weights-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .weight-category-group {
+            background: white;
+            border-radius: 6px;
+            padding: 8px;
+        }
+
+        .weight-category-label {
+            font-size: 9px;
+            font-weight: 600;
+            color: #6b7280;
+            margin-bottom: 6px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .weight-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+            padding: 4px;
+            border-radius: 4px;
+            transition: background 0.2s ease;
+        }
+
+        .weight-row:hover {
+            background: #f0f9ff;
+        }
+
+        .weight-rank {
+            width: 18px;
+            height: 18px;
+            background: #2563eb;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: 700;
+            margin-right: 6px;
+            flex-shrink: 0;
+        }
+
+        .weight-name {
+            font-size: 10px;
+            font-weight: 500;
+            color: #1f2937;
+            min-width: 90px;
+        }
+
+        .weight-bar {
+            flex: 1;
+            height: 12px;
+            background: #e0f2fe;
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+            margin: 0 6px;
+        }
+
+        .weight-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb, #3b82f6);
+            transition: width 0.5s ease;
+        }
+
+        .weight-value {
+            font-size: 10px;
+            font-weight: 600;
+            color: #2563eb;
+            min-width: 35px;
+            text-align: right;
+        }
+
+        .topsis-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+        }
+
+        .topsis-table th {
+            background: #f8fafc;
+            padding: 6px;
+            text-align: left;
+            font-weight: 600;
+            color: #475569;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .topsis-table td {
+            padding: 6px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .topsis-table tr:hover {
+            background: #f8fafc;
+        }
+
+        .rank-cell {
+            width: 30px;
+            text-align: center;
+        }
+
+        .rank-badge {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            background: #6b7280;
+            color: white;
+            border-radius: 50%;
+            line-height: 20px;
+            font-weight: 700;
+            font-size: 10px;
+            text-align: center;
+        }
+
+        .rank-badge.top1 {
+            background: #10b981;
+        }
+
+        .rank-badge.top2 {
+            background: #34d399;
+        }
+
+        .rank-badge.top3 {
+            background: #6ee7b7;
+        }
+
+        .score-cell {
+            font-weight: 600;
+            color: #2563eb;
+        }
+
+        .distance-positive {
+            color: #10b981;
+        }
+
+        .distance-negative {
+            color: #ef4444;
+        }
+
+        .allocation-panel {
+            background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid #3b82f6;
+        }
+
+        .allocation-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1e3a8a;
+            margin-bottom: 10px;
+        }
+
+        .allocation-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            background: white;
+            padding: 6px;
+            border-radius: 4px;
+        }
+
+        .allocation-rank {
+            width: 20px;
+            height: 20px;
+            background: #10b981;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: 700;
+            margin-right: 8px;
+        }
+
+        .allocation-stock {
+            flex: 1;
+            font-size: 11px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .allocation-percent {
+            font-size: 12px;
+            font-weight: 700;
+            color: #059669;
+        }
+
+        .allocation-bar {
+            width: 80px;
+            height: 16px;
+            background: #d1fae5;
+            border-radius: 8px;
+            margin: 0 8px;
+            overflow: hidden;
+        }
+
+        .allocation-fill {
+            height: 100%;
+            background: #10b981;
+        }
+
+        .calc-details {
+            background: #f9fafb;
+            border-radius: 6px;
+            padding: 10px;
+            margin-top: 12px;
+        }
+
+        .calc-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+
+        .calc-info {
+            font-size: 9px;
+            color: #6b7280;
+            line-height: 1.4;
+        }
+
+        .calc-formula {
+            background: white;
+            border-left: 2px solid #2563eb;
+            padding: 4px 8px;
+            margin: 6px 0;
+            font-family: 'Monaco', monospace;
+            font-size: 9px;
+            color: #1e3a8a;
+        }
+
+        .process-btn {
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 12px 0;
+            width: 100%;
+        }
+
+        .process-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+
+        /* PAGE 6: Results Styles - Complete Redesign */
+        .success-banner {
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+
+        .success-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 4px;
+        }
+
+        .success-text {
+            font-size: 12px;
+            color: #dbeafe;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .topsis-section {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            border: 2px solid #2563eb;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.1);
+        }
+
+        .topsis-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #2563eb;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e0f2fe;
+        }
+
+        .ai-summary-section {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            border: 2px solid #2563eb;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.1);
+        }
+
+        .ai-summary-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #2563eb;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e0f2fe;
+        }
+
+        .ai-summary-content {
+            background: #f0f9ff;
+            border-radius: 6px;
+            padding: 12px;
+            font-size: 11px;
+            line-height: 1.6;
+            color: #1e293b;
+        }
+
+        .summary-point {
+            margin-bottom: 8px;
+            padding-left: 16px;
+            position: relative;
+        }
+
+        .summary-point::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        .download-section {
+            background: white;
+            border: 2px solid #2563eb;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.1);
+        }
+
+        .download-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #2563eb;
+            margin-bottom: 12px;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.3);
+        }
+
+        .download-info {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 10px;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .selection-layout {
+                grid-template-columns: 1fr;
+            }
+            
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .criteria-categories {
+                grid-template-columns: 1fr;
+            }
+
+            .config-row {
+                grid-template-columns: 1fr;
+            }
+
+            .experts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .weights-columns {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- PAGE 0: Welcome -->
+        <div id="page-0" class="page-section active">
+            <!-- Header -->
+            <div class="header">
+                <div class="logo">ADAPT</div>
+                <div class="tagline">Adaptive Decision Analysis for Portfolio Trading</div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <h2 class="section-title">
+                    <div class="step-number-icon">▶</div>
+                    Welcome to ADAPT
+                </h2>
+
+                <!-- Small Status Boxes Row -->
+                <div class="status-row">
+                    <div class="status-box">
+                        <span class="status-dot"></span>
+                        <span>OpenAI Ready</span>
+                    </div>
+                    <div class="status-box">
+                        <span class="status-dot"></span>
+                        <span>Market Data</span>
+                    </div>
+                    <div class="status-box">
+                        <span class="status-dot"></span>
+                        <span>News API</span>
+                    </div>
+                </div>
+
+                <!-- Horizontal Process Flow -->
+                <div class="process-flow">
+                    <div class="flow-title">Process Flow</div>
+                    <div class="flow-steps">
+                        <div class="flow-connector"></div>
+                        
+                        <div class="flow-step">
+                            <div class="step-circle genai">1</div>
+                            <div class="step-name">Expert<br>Generation</div>
+                            <div class="genai-label">GENAI</div>
+                        </div>
+
+                        <div class="flow-step">
+                            <div class="step-circle genai">2</div>
+                            <div class="step-name">Pairwise<br>Comparisons</div>
+                            <div class="genai-label">GENAI</div>
+                        </div>
+
+                        <div class="flow-step">
+                            <div class="step-circle">3</div>
+                            <div class="step-name">Stock<br>Selection</div>
+                        </div>
+
+                        <div class="flow-step">
+                            <div class="step-circle genai">4</div>
+                            <div class="step-name">Data &<br>Sentiment</div>
+                            <div class="genai-label">GENAI</div>
+                        </div>
+
+                        <div class="flow-step">
+                            <div class="step-circle">5</div>
+                            <div class="step-name">TOPSIS<br>Analysis</div>
+                        </div>
+
+                        <div class="flow-step">
+                            <div class="step-circle">6</div>
+                            <div class="step-name">Portfolio<br>Results</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Demo Mode Banner -->
+                <div class="demo-banner">
+                    <div class="demo-text">
+                        Running in Demo Mode - Using simulated data
+                    </div>
+                    <button class="btn-secondary" onclick="toggleConfig()" style="margin-top: 6px;">
+                        Configure APIs
+                    </button>
+                </div>
+
+                <!-- API Configuration (Hidden) -->
+                <div class="config-section" id="configSection">
+                    <div class="config-title">API Configuration</div>
+                    <div class="input-group">
+                        <label class="input-label">OpenAI API Key</label>
+                        <input type="password" class="input-field" id="openaiKey" placeholder="sk-...">
+                    </div>
+                    <div class="input-group">
+                        <label class="input-label">News API Key</label>
+                        <input type="password" class="input-field" id="newsKey" placeholder="Enter key">
+                    </div>
+                    <div class="input-group">
+                        <label class="input-label">Data Source URL</label>
+                        <input type="text" class="input-field" id="dataUrl" placeholder="Google Sheets URL">
+                    </div>
+                </div>
+
+                <!-- API Status Panel -->
+                <div class="api-status-panel">
+                    <h4 class="api-status-header">API Connection Status</h4>
+                    
+                    <div class="status-item">
+                        <div class="status-content">
+                            <div class="status-icon">✔</div>
+                            <span class="status-text">OpenAI API Ready (Demo Mode)</span>
+                        </div>
+                    </div>
+
+                    <div class="status-item">
+                        <div class="status-content">
+                            <div class="status-icon">✔</div>
+                            <span class="status-text">News API Ready (Demo Mode)</span>
+                        </div>
+                    </div>
+
+                    <div class="status-item">
+                        <div class="status-content">
+                            <div class="status-icon">✔</div>
+                            <span class="status-text">Market Data Ready (Demo Mode)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div class="description-box">
+                    <h3 class="description-title">AI Portfolio Optimization</h3>
+                    <p class="description-text">
+                        AI agents analyze markets and create optimal portfolios using AHP and TOPSIS methodologies
+                    </p>
+                </div>
+
+                <!-- Start Section -->
+                <div class="start-section">
+                    <button class="btn-primary" id="startBtn" onclick="startAnalysis()">
+                        Start ADAPT Analysis
+                    </button>
+                    <p class="start-message">
+                        All systems ready - Click to begin
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 1: Expert Generation -->
+        <div id="page-1" class="page-section">
+            <!-- Header -->
+            <div class="header">
+                <div class="logo">ADAPT</div>
+                <div class="tagline">Expert Generation Module</div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-bar">
+                <div class="progress-step" onclick="navigateTo(1)">
+                    <div class="progress-circle active ai-enabled">1</div>
+                    <div class="progress-label">Experts</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(2)">
+                    <div class="progress-circle ai-enabled">2</div>
+                    <div class="progress-label">AHP</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(3)">
+                    <div class="progress-circle">3</div>
+                    <div class="progress-label">Stocks</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(4)">
+                    <div class="progress-circle ai-enabled">4</div>
+                    <div class="progress-label">Data</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(5)">
+                    <div class="progress-circle">5</div>
+                    <div class="progress-label">TOPSIS</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(6)">
+                    <div class="progress-circle">6</div>
+                    <div class="progress-label">Results</div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <h2 class="section-title">
+                    <div class="step-number">1</div>
+                    AI Expert Panel Configuration
+                </h2>
+
+                <!-- Configuration Panel -->
+                <div class="config-panel">
+                    <div class="config-row">
+                        <div class="form-group">
+                            <label class="form-label">
+                                Number of Experts
+                                <span class="info-icon">
+                                    i
+                                    <div class="info-tooltip">
+                                        <div class="tooltip-title">Number of Experts</div>
+                                        <div class="tooltip-text">
+                                            <span class="tooltip-line">More experts provide diverse perspectives but increase computation time.</span>
+                                            <span class="tooltip-bullet">• 3-4: Quick analysis, basic coverage</span>
+                                            <span class="tooltip-bullet">• 5-6: Balanced diversity (recommended)</span>
+                                            <span class="tooltip-bullet">• 7-9: Comprehensive analysis, longer processing</span>
+                                        </div>
+                                    </div>
+                                </span>
+                            </label>
+                            <div class="slider-container">
+                                <span style="font-size: 10px;">3</span>
+                                <input type="range" class="slider" id="expertCount" min="3" max="9" value="5">
+                                <span style="font-size: 10px;">9</span>
+                                <span class="slider-value" id="expertValue">5</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">
+                                Market Context
+                                <span class="info-icon">
+                                    i
+                                    <div class="info-tooltip">
+                                        <div class="tooltip-title">Market Context</div>
+                                        <div class="tooltip-text">
+                                            <span class="tooltip-line">Adjusts expert behavior for current market conditions:</span>
+                                            <span class="tooltip-bullet">• Balanced: Standard analysis approach</span>
+                                            <span class="tooltip-bullet">• Bullish: Growth & momentum focus</span>
+                                            <span class="tooltip-bullet">• Bearish: Defensive & value focus</span>
+                                            <span class="tooltip-bullet">• High Volatility: Risk management priority</span>
+                                            <span class="tooltip-bullet">• Low Volatility: Income & stability focus</span>
+                                        </div>
+                                    </div>
+                                </span>
+                            </label>
+                            <select class="select-field" id="marketContext">
+                                <option value="balanced">Balanced Market</option>
+                                <option value="bullish">Bullish Trend</option>
+                                <option value="bearish">Bearish Trend</option>
+                                <option value="volatile">High Volatility</option>
+                                <option value="stable">Low Volatility</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Additional Expert Requirements (Optional)</label>
+                        <textarea class="textarea-field" id="expertRequirements" 
+                            placeholder="E.g., Include ESG focus, emphasize tech sector expertise, consider emerging markets..."></textarea>
+                    </div>
+
+                    <button class="generate-btn" id="generateBtn" onclick="generateExperts()">
+                        <span>Generate Expert Panel</span>
+                    </button>
+                </div>
+
+                <!-- Loading State -->
+                <div class="loading" id="loadingState1">
+                    <div class="spinner"></div>
+                    <div class="loading-text">Generating AI experts with OpenAI GPT-4...</div>
+                </div>
+
+                <!-- Experts Grid -->
+                <div class="experts-grid" id="expertsGrid" style="display: none;">
+                    <!-- Expert cards will be inserted here -->
+                </div>
+
+                <!-- Navigation -->
+                <div class="navigation" id="navigation1" style="display: none;">
+                    <button class="nav-btn secondary" onclick="navigateTo(0)">Back</button>
+                    <button class="nav-btn primary" id="continueBtn1" onclick="navigateTo(2)">
+                        Continue to AHP Analysis
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 2: AHP Analysis -->
+        <div id="page-2" class="page-section">
+            <!-- Header -->
+            <div class="header">
+                <div class="logo">ADAPT</div>
+                <div class="tagline">AHP Pairwise Comparison Module</div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-bar">
+                <div class="progress-step" onclick="navigateTo(1)">
+                    <div class="progress-circle completed ai-enabled">✔</div>
+                    <div class="progress-label">Experts</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(2)">
+                    <div class="progress-circle active ai-enabled">2</div>
+                    <div class="progress-label">AHP</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(3)">
+                    <div class="progress-circle">3</div>
+                    <div class="progress-label">Stocks</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(4)">
+                    <div class="progress-circle ai-enabled">4</div>
+                    <div class="progress-label">Data</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(5)">
+                    <div class="progress-circle">5</div>
+                    <div class="progress-label">TOPSIS</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(6)">
+                    <div class="progress-circle">6</div>
+                    <div class="progress-label">Results</div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <h2 class="section-title">
+                    <div class="step-number">2</div>
+                    AHP Criteria Weight Analysis
+                </h2>
+
+                <!-- Expert Summary -->
+                <div class="expert-summary">
+                    <div class="expert-summary-title">Active Expert Panel</div>
+                    <div class="expert-badges" id="expertBadges">
+                        <!-- Expert badges will be populated here -->
+                    </div>
+                </div>
+
+                <!-- Criteria Selection -->
+                <div class="criteria-container">
+                    <div class="criteria-header">
+                        <div class="criteria-title">Select Evaluation Criteria</div>
+                        <button class="add-custom-btn" onclick="addCustomCriterion()">+ Add Custom</button>
+                    </div>
+
+                    <div class="criteria-categories">
+                        <!-- Financial Performance Category -->
+                        <div class="category-box">
+                            <div class="category-name">
+                                <div class="category-icon">₹</div>
+                                Financial Performance
+                            </div>
+                            
+                            <div class="criteria-item">
+                                <input type="checkbox" class="criteria-checkbox" id="pricePerformance" checked>
+                                <label for="pricePerformance" class="criteria-label">
+                                    Price Performance
+                                    <span class="info-icon">
+                                        i
+                                        <div class="info-tooltip">
+                                            <div class="tooltip-text">
+                                                Measures stock price appreciation over time. Higher values indicate stronger momentum and growth potential.
+                                            </div>
+                                        </div>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <div class="criteria-item">
+                                <input type="checkbox" class="criteria-checkbox" id="peRatio" checked>
+                                <label for="peRatio" class="criteria-label">
+                                    P/E Ratio
+                                    <span class="info-icon">
+                                        i
+                                        <div class="info-tooltip">
+                                            <div class="tooltip-text">
+                                                Price-to-Earnings ratio. Lower values may indicate undervalued stocks relative to earnings.
+                                            </div>
+                                        </div>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <div class="criteria-item">
+                                <input type="checkbox" class="criteria-checkbox" id="volatility" checked>
+                                <label for="volatility" class="criteria-label">
+                                    Volatility
+                                    <span class="info-icon">
+                                        i
+                                        <div class="info-tooltip">
+                                            <div class="tooltip-text">
+                                                Standard deviation of price movements. Lower volatility means more stable, predictable returns.
+                                            </div>
+                                        </div>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Technical Analysis Category -->
+                        <div class="category-box">
+                            <div class="category-name">
+                                <div class="category-icon">📊</div>
+                                Technical Analysis
+                            </div>
+                            
+                            <div class="criteria-item">
+                                <input type="checkbox" class="criteria-checkbox" id="rsi" checked>
+                                <label for="rsi" class="criteria-label">
+                                    RSI (Momentum)
+                                    <span class="info-icon">
+                                        i
+                                        <div class="info-tooltip">
+                                            <div class="tooltip-text">
+                                                Relative Strength Index (0-100). Values above 70 suggest overbought, below 30 oversold.
+                                            </div>
+                                        </div>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <div class="criteria-item">
+                                <input type="checkbox" class="criteria-checkbox" id="volume" checked>
+                                <label for="volume" class="criteria-label">
+                                    Trading Volume
+                                    <span class="info-icon">
+                                        i
+                                        <div class="info-tooltip">
+                                            <div class="tooltip-text">
+                                                Average daily trading volume. Higher liquidity reduces transaction costs and slippage.
+                                            </div>
+                                        </div>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <div class="criteria-item">
+                                <input type="checkbox" class="criteria-checkbox" id="sentiment" checked>
+                                <label for="sentiment" class="criteria-label">
+                                    Market Sentiment
+                                    <span class="info-icon">
+                                        i
+                                        <div class="info-tooltip">
+                                            <div class="tooltip-text">
+                                                AI analysis of news and social media. Range from -1 (bearish) to +1 (bullish).
+                                            </div>
+                                        </div>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analyze Button -->
+                <button class="analyze-btn" id="analyzeBtn" onclick="runPairwiseAnalysis()">
+                    Run AHP Pairwise Analysis
+                </button>
+
+                <!-- Loading State -->
+                <div class="loading" id="loadingState2">
+                    <div class="spinner"></div>
+                    <div class="loading-text">Experts performing pairwise comparisons...</div>
+                </div>
+
+                <!-- Results Section -->
+                <div class="results-section" id="resultsSection">
+                    <div class="weights-container">
+                        <div class="weights-header">
+                            Consensus Criteria Weights
+                            <button class="show-matrix-btn" onclick="toggleMatrices()">Show Expert Matrices</button>
+                        </div>
+                        <div class="weights-columns" id="weightsColumns">
+                            <!-- Weight columns will be populated here -->
+                        </div>
+                    </div>
+
+                    <!-- Matrix Display Section -->
+                    <div class="matrix-section" id="matrixSection">
+                        <div class="weights-header" style="margin-bottom: 10px;">
+                            Expert Pairwise Comparison Matrices
+                        </div>
+                        <div class="expert-matrices" id="expertMatrices">
+                            <!-- Expert matrices will be populated here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <div class="navigation">
+                    <button class="nav-btn secondary" onclick="navigateTo(1)">Back</button>
+                    <button class="nav-btn primary" id="continueBtn2" onclick="navigateTo(3)" disabled>
+                        Continue to Stock Selection
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 3: Stock Selection -->
+        <div id="page-3" class="page-section">
+            <!-- Header -->
+            <div class="header">
+                <div class="logo">ADAPT</div>
+                <div class="tagline">Stock Selection Module</div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-bar">
+                <div class="progress-step" onclick="navigateTo(1)">
+                    <div class="progress-circle completed">✔</div>
+                    <div class="progress-label">Experts</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(2)">
+                    <div class="progress-circle completed">✔</div>
+                    <div class="progress-label">AHP</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(3)">
+                    <div class="progress-circle active">3</div>
+                    <div class="progress-label">Stocks</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(4)">
+                    <div class="progress-circle">4</div>
+                    <div class="progress-label">Data</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(5)">
+                    <div class="progress-circle">5</div>
+                    <div class="progress-label">TOPSIS</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(6)">
+                    <div class="progress-circle">6</div>
+                    <div class="progress-label">Results</div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <h2 class="section-title">
+                    <div class="step-number">3</div>
+                    Select Portfolio Stocks
+                </h2>
+
+                <div class="selection-layout">
+                    <!-- Left: Stock List -->
+                    <div>
+                        <!-- Filter Controls -->
+                        <div class="filter-controls">
+                            <div class="filter-row">
+                                <input type="text" class="search-box" id="searchBox" placeholder="Search symbol or name...">
+                                <button class="action-btn" onclick="clearSearch()">Clear</button>
+                            </div>
+                            <div class="filter-row">
+                                <button class="filter-btn active" onclick="filterSector('all', this)">All</button>
+                                <button class="filter-btn" onclick="filterSector('tech', this)">Tech</button>
+                                <button class="filter-btn" onclick="filterSector('finance', this)">Finance</button>
+                                <button class="filter-btn" onclick="filterSector('health', this)">Health</button>
+                                <button class="filter-btn" onclick="filterSector('consumer', this)">Consumer</button>
+                                <button class="filter-btn" onclick="filterSector('energy', this)">Energy</button>
+                            </div>
+                        </div>
+
+                        <!-- Stock List -->
+                        <div class="stock-list-container">
+                            <div class="stock-list-header">
+                                <div>✔</div>
+                                <div>Symbol</div>
+                                <div>Company</div>
+                                <div>Sector</div>
+                                <div>P/E</div>
+                            </div>
+                            <div id="stockList"></div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Selected Stocks -->
+                    <div>
+                        <div class="selected-panel">
+                            <div class="selected-header">
+                                Selected Stocks
+                                <span class="selected-count" id="selectedCount">0</span>
+                            </div>
+                            
+                            <!-- Quick Actions -->
+                            <div class="quick-actions">
+                                <div class="quick-actions-row">
+                                    <button class="quick-btn-small" onclick="selectAll()">All</button>
+                                    <button class="quick-btn-small" onclick="clearAll()">Clear</button>
+                                    <button class="quick-btn-small" onclick="selectTop10()">Top 10</button>
+                                    <button class="quick-btn-small" onclick="selectDiversified()">Mix 15</button>
+                                </div>
+                            </div>
+                            
+                            <div class="selected-list" id="selectedList">
+                                <div style="text-align: center; color: #6b7280; font-size: 10px; padding: 20px;">
+                                    Click stocks to select
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <div class="navigation">
+                    <button class="nav-btn secondary" onclick="navigateTo(2)">Back</button>
+                    <button class="nav-btn primary" id="continueBtn3" onclick="navigateTo(4)" disabled>
+                        Continue to Data Collection
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 4: Data Collection -->
+        <div id="page-4" class="page-section">
+            <!-- GenAI Indicator -->
+            <div class="genai-indicator">
+                <span class="genai-dot"></span>
+                <span>GenAI Sentiment Analysis</span>
+            </div>
+
+            <!-- Header -->
+            <div class="header">
+                <div class="logo">ADAPT</div>
+                <div class="tagline">Financial Data Collection & AI Sentiment Analysis</div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-bar">
+                <div class="progress-step" onclick="navigateTo(1)">
+                    <div class="progress-circle completed">✔</div>
+                    <div class="progress-label">Experts</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(2)">
+                    <div class="progress-circle completed">✔</div>
+                    <div class="progress-label">AHP</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(3)">
+                    <div class="progress-circle completed">✔</div>
+                    <div class="progress-label">Stocks</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(4)">
+                    <div class="progress-circle active">4</div>
+                    <div class="progress-label">Data</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(5)">
+                    <div class="progress-circle">5</div>
+                    <div class="progress-label">TOPSIS</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(6)">
+                    <div class="progress-circle">6</div>
+                    <div class="progress-label">Results</div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <h2 class="section-title">
+                    <div class="step-number">4</div>
+                    Financial Data & Sentiment Collection
+                </h2>
+
+                <!-- Collection Status -->
+                <div class="collection-status">
+                    <div class="status-text">
+                        Data Sources: Google Sheets (Market Data) + News API + OpenAI (Sentiment)
+                    </div>
+                    <button class="refresh-btn" onclick="refreshData()">Refresh All</button>
+                </div>
+
+                <!-- Data Table -->
+                <div class="data-table-container">
+                    <table class="data-table" id="dataTable">
+                        <thead>
+                            <tr>
+                                <th>Symbol</th>
+                                <th>Company</th>
+                                <th>Price</th>
+                                <th>Change %</th>
+                                <th>Volatility</th>
+                                <th>RSI</th>
+                                <th>P/E</th>
+                                <th>Volume</th>
+                                <th>Sentiment</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <!-- Data will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Navigation -->
+                <div class="navigation">
+                    <button class="nav-btn secondary" onclick="navigateTo(3)">Back</button>
+                    <button class="nav-btn primary" id="continueBtn4" onclick="navigateTo(5)">
+                        Continue to TOPSIS Analysis
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading Overlay -->
+            <div class="loading-overlay" id="loadingOverlay">
+                <div class="loading-card">
+                    <div class="spinner"></div>
+                    <div style="font-size: 11px; color: #6b7280;">Collecting data & analyzing sentiment...</div>
+                    <div style="font-size: 10px; color: #9ca3af; margin-top: 4px;" id="loadingStock"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 5: TOPSIS Analysis -->
+        <div id="page-5" class="page-section">
+            <!-- Header -->
+            <div class="header">
+                <div class="logo">ADAPT</div>
+                <div class="tagline">TOPSIS Multi-Criteria Decision Analysis</div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-bar">
+                <div class="progress-step" onclick="navigateTo(1)">
+                    <div class="progress-circle completed">✔</div>
+                    <div class="progress-label">Experts</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(2)">
+                    <div class="progress-circle completed">✔</div>
+                    <div class="progress-label">AHP</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(3)">
+                    <div class="progress-circle completed">✔</div>
+                    <div class="progress-label">Stocks</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(4)">
+                    <div class="progress-circle completed">✔</div>
+                    <div class="progress-label">Data</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(5)">
+                    <div class="progress-circle active">5</div>
+                    <div class="progress-label">TOPSIS</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(6)">
+                    <div class="progress-circle">6</div>
+                    <div class="progress-label">Results</div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <h2 class="section-title">
+                    <div class="step-number">5</div>
+                    TOPSIS Portfolio Optimization
+                </h2>
+
+                <!-- AHP Weights Display -->
+                <div class="weights-panel">
+                    <div class="weights-title">AHP CRITERIA WEIGHTS (from Expert Consensus)</div>
+                    <div id="weightsDisplay"></div>
+                </div>
+
+                <button class="process-btn" onclick="runTOPSIS()">Run TOPSIS Analysis</button>
+
+                <div class="analysis-grid">
+                    <!-- Left: TOPSIS Results -->
+                    <div>
+                        <table class="topsis-table" id="topsisTable">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Symbol</th>
+                                    <th>Company</th>
+                                    <th>D+</th>
+                                    <th>D-</th>
+                                    <th>Score</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topsisBody">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 20px; color: #6b7280;">
+                                        Click "Run TOPSIS Analysis" to calculate rankings
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Right: Portfolio Allocation -->
+                    <div>
+                        <div class="allocation-panel">
+                            <div class="allocation-title">RECOMMENDED PORTFOLIO ALLOCATION</div>
+                            <div id="allocationList"></div>
+                        </div>
+
+                        <div class="calc-details">
+                            <div class="calc-title">TOPSIS METHODOLOGY</div>
+                            <div class="calc-info">
+                                Technique for Order of Preference by Similarity to Ideal Solution
+                            </div>
+                            <div class="calc-formula">
+                                Score = D- / (D+ + D-)
+                            </div>
+                            <div class="calc-info">
+                                D+ = Distance to ideal solution<br>
+                                D- = Distance to anti-ideal solution<br>
+                                Higher score = Better stock selection
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <div class="navigation">
+                    <button class="nav-btn secondary" onclick="navigateTo(4)">Back</button>
+                    <button class="nav-btn primary" id="continueBtn5" onclick="navigateTo(6)" disabled>
+                        View Final Results
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 6: Results -->
+        <div id="page-6" class="page-section">
+            <!-- GenAI Indicator -->
+            <div class="genai-indicator">
+                <span class="genai-dot"></span>
+                <span>GenAI Portfolio Analysis</span>
+            </div>
+
+            <!-- Header -->
+            <div class="header">
+                <div class="logo">ADAPT</div>
+                <div class="tagline">Final Portfolio Optimization Results</div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-bar">
+                <div class="progress-step" onclick="navigateTo(1)">
+                    <div class="progress-circle">✔</div>
+                    <div class="progress-label">Experts</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(2)">
+                    <div class="progress-circle">✔</div>
+                    <div class="progress-label">AHP</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(3)">
+                    <div class="progress-circle">✔</div>
+                    <div class="progress-label">Stocks</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(4)">
+                    <div class="progress-circle">✔</div>
+                    <div class="progress-label">Data</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(5)">
+                    <div class="progress-circle">✔</div>
+                    <div class="progress-label">TOPSIS</div>
+                </div>
+                <div class="progress-step" onclick="navigateTo(6)">
+                    <div class="progress-circle">✔</div>
+                    <div class="progress-label">Results</div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <!-- Success Banner -->
+                <div class="success-banner">
+                    <div class="success-title">Portfolio Analysis Complete!</div>
+                    <div class="success-text">AI-optimized portfolio ready for implementation</div>
+                </div>
+
+                <!-- Results Grid -->
+                <div class="results-grid">
+                    <!-- TOPSIS Rankings -->
+                    <div class="topsis-section">
+                        <div class="topsis-title">TOPSIS Portfolio Rankings</div>
+                        <table class="topsis-table">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Stock</th>
+                                    <th>Score</th>
+                                    <th>Allocation</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topsisResultsFinal"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- AI Summary -->
+                    <div class="ai-summary-section">
+                        <div class="ai-summary-title">AI Analysis Summary</div>
+                        <div class="ai-summary-content" id="aiSummary"></div>
+                    </div>
+                </div>
+
+                <!-- Download Section -->
+                <div class="download-section">
+                    <div class="download-title">Download Complete Analysis</div>
+                    <button class="download-btn" onclick="downloadExcel()">
+                        Download Excel Report
+                    </button>
+                    <div class="download-info">
+                        Includes all data from 6 analysis steps in separate worksheets
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <div class="navigation">
+                    <button class="nav-btn secondary" onclick="navigateTo(5)">Back to TOPSIS</button>
+                    <button class="nav-btn primary" onclick="startNew()">New Analysis</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global Variables
+        let currentPage = 0;
+        let experts = [];
+        let ahpWeights = {};
+        let selectedStocks = new Set();
+        let stockData = {};
+        let sentimentData = {};
+        let topsisResults = [];
+        let expertMatrices = {};
+        let customCriteria = [];
+        let currentFilter = 'all';
+
+        // Stock data
+        const stockDatabase = [
+            // Technology
+            { symbol: 'AAPL', name: 'Apple Inc.', sector: 'tech', pe: 35.8 },
+            { symbol: 'MSFT', name: 'Microsoft Corp.', sector: 'tech', pe: 37.2 },
+            { symbol: 'NVDA', name: 'NVIDIA Corp.', sector: 'tech', pe: 65.3 },
+            { symbol: 'GOOGL', name: 'Alphabet Inc.', sector: 'tech', pe: 28.4 },
+            { symbol: 'META', name: 'Meta Platforms', sector: 'tech', pe: 32.1 },
+            { symbol: 'AMZN', name: 'Amazon.com', sector: 'tech', pe: 52.3 },
+            { symbol: 'TSLA', name: 'Tesla Inc.', sector: 'tech', pe: 78.9 },
+            { symbol: 'ORCL', name: 'Oracle Corp.', sector: 'tech', pe: 24.5 },
+            { symbol: 'CRM', name: 'Salesforce', sector: 'tech', pe: 31.2 },
+            { symbol: 'ADBE', name: 'Adobe Inc.', sector: 'tech', pe: 42.1 },
+            
+            // Finance
+            { symbol: 'JPM', name: 'JPMorgan Chase', sector: 'finance', pe: 11.8 },
+            { symbol: 'BAC', name: 'Bank of America', sector: 'finance', pe: 10.2 },
+            { symbol: 'WFC', name: 'Wells Fargo', sector: 'finance', pe: 12.4 },
+            { symbol: 'GS', name: 'Goldman Sachs', sector: 'finance', pe: 9.8 },
+            { symbol: 'MS', name: 'Morgan Stanley', sector: 'finance', pe: 13.2 },
+            { symbol: 'BRK.B', name: 'Berkshire Hathaway', sector: 'finance', pe: 22.1 },
+            { symbol: 'V', name: 'Visa Inc.', sector: 'finance', pe: 31.5 },
+            { symbol: 'MA', name: 'Mastercard', sector: 'finance', pe: 35.2 },
+            
+            // Healthcare
+            { symbol: 'JNJ', name: 'Johnson & Johnson', sector: 'health', pe: 24.6 },
+            { symbol: 'PFE', name: 'Pfizer Inc.', sector: 'health', pe: 11.2 },
+            { symbol: 'UNH', name: 'UnitedHealth', sector: 'health', pe: 23.8 },
+            { symbol: 'LLY', name: 'Eli Lilly', sector: 'health', pe: 58.3 },
+            { symbol: 'ABBV', name: 'AbbVie Inc.', sector: 'health', pe: 15.7 },
+            { symbol: 'MRK', name: 'Merck & Co.', sector: 'health', pe: 17.9 },
+            { symbol: 'TMO', name: 'Thermo Fisher', sector: 'health', pe: 28.4 },
+            
+            // Consumer
+            { symbol: 'PG', name: 'Procter & Gamble', sector: 'consumer', pe: 27.3 },
+            { symbol: 'KO', name: 'Coca-Cola', sector: 'consumer', pe: 26.8 },
+            { symbol: 'WMT', name: 'Walmart Inc.', sector: 'consumer', pe: 32.4 },
+            { symbol: 'HD', name: 'Home Depot', sector: 'consumer', pe: 24.1 },
+            { symbol: 'MCD', name: 'McDonald\'s', sector: 'consumer', pe: 25.9 },
+            { symbol: 'NKE', name: 'Nike Inc.', sector: 'consumer', pe: 28.3 },
+            { symbol: 'COST', name: 'Costco', sector: 'consumer', pe: 45.2 },
+            
+            // Energy
+            { symbol: 'XOM', name: 'Exxon Mobil', sector: 'energy', pe: 10.3 },
+            { symbol: 'CVX', name: 'Chevron', sector: 'energy', pe: 13.5 },
+            { symbol: 'COP', name: 'ConocoPhillips', sector: 'energy', pe: 12.1 }
+        ];
+
+        // Google Sheets data (from original file)
+        const SHEETS_DATA = {
+            'AAPL': {Symbol:'AAPL',Company:'Apple Inc.',Price:228.52,Price_Change:3.2,Volatility:0.24,Volume:52341234,PE_Ratio:35.8,RSI:62.4},
+            'MSFT': {Symbol:'MSFT',Company:'Microsoft Corp.',Price:415.30,Price_Change:2.1,Volatility:0.19,Volume:21543210,PE_Ratio:37.2,RSI:58.3},
+            'NVDA': {Symbol:'NVDA',Company:'NVIDIA Corp.',Price:125.40,Price_Change:5.8,Volatility:0.42,Volume:243567890,PE_Ratio:65.3,RSI:71.2},
+            'GOOGL': {Symbol:'GOOGL',Company:'Alphabet Inc.',Price:165.75,Price_Change:-0.8,Volatility:0.23,Volume:18234567,PE_Ratio:28.4,RSI:45.6},
+            'META': {Symbol:'META',Company:'Meta Platforms',Price:505.40,Price_Change:1.9,Volatility:0.28,Volume:14567890,PE_Ratio:32.1,RSI:54.3},
+            'AMZN': {Symbol:'AMZN',Company:'Amazon.com Inc.',Price:178.25,Price_Change:2.4,Volatility:0.27,Volume:41234567,PE_Ratio:52.3,RSI:59.8},
+            'TSLA': {Symbol:'TSLA',Company:'Tesla Inc.',Price:248.50,Price_Change:-3.2,Volatility:0.48,Volume:98765432,PE_Ratio:78.9,RSI:38.7},
+            'JPM': {Symbol:'JPM',Company:'JPMorgan Chase',Price:210.85,Price_Change:0.8,Volatility:0.21,Volume:8765432,PE_Ratio:11.8,RSI:52.1},
+            'JNJ': {Symbol:'JNJ',Company:'Johnson & Johnson',Price:155.90,Price_Change:-0.4,Volatility:0.15,Volume:6543210,PE_Ratio:24.6,RSI:48.3},
+            'PG': {Symbol:'PG',Company:'Procter & Gamble',Price:162.30,Price_Change:0.3,Volatility:0.13,Volume:5432109,PE_Ratio:27.3,RSI:55.7}
+        };
+
+        // Configuration
+        const CONFIG = {
+            apis: {
+                openai: {
+                    key: 'sk-demo-2024-adapt',
+                    connected: true
+                },
+                news: {
+                    key: 'demo-news-api-2024',
+                    connected: true
+                },
+                data: {
+                    source: 'demo',
+                    connected: true
+                }
+            },
+            mode: 'demo'
+        };
+
+        // Navigation Function
+        function navigateTo(page) {
+            // Validation checks
+            if (page === 2 && experts.length === 0) {
+                alert('Please generate experts first');
+                return;
+            }
+            if (page === 3 && Object.keys(ahpWeights).length === 0) {
+                alert('Please run AHP analysis first');
+                return;
+            }
+            if (page === 4 && selectedStocks.size === 0) {
+                alert('Please select stocks first');
+                return;
+            }
+            if (page === 5 && Object.keys(stockData).length === 0) {
+                if (page === currentPage + 1) {
+                    collectAllData().then(() => {
+                        showPage(page);
+                    });
+                    return;
+                }
+            }
+            if (page === 6 && topsisResults.length === 0) {
+                alert('Please run TOPSIS analysis first');
+                return;
+            }
+
+            showPage(page);
+        }
+
+        function showPage(page) {
+            // Hide all pages
+            document.querySelectorAll('.page-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            // Show selected page
+            document.getElementById(`page-${page}`).classList.add('active');
+            currentPage = page;
+
+            // Update progress bar states
+            updateProgressBar();
+
+            // Page-specific initialization
+            if (page === 2) displayExpertBadges();
+            if (page === 3) initializeStockSelection();
+            if (page === 4 && Object.keys(stockData).length === 0) collectAllData();
+            if (page === 5) displayAHPWeights();
+            if (page === 6) displayFinalResults();
+        }
+
+        function updateProgressBar() {
+            // This would update all progress bars to reflect current state
+            // For now, it's handled by individual page progress bars
+        }
+
+        // PAGE 0: Welcome Functions
+        function toggleConfig() {
+            const section = document.getElementById('configSection');
+            section.classList.toggle('visible');
+        }
+
+        function startAnalysis() {
+            const openaiKey = document.getElementById('openaiKey').value;
+            const newsKey = document.getElementById('newsKey').value;
+            const dataUrl = document.getElementById('dataUrl').value;
+
+            if (openaiKey) CONFIG.apis.openai.key = openaiKey;
+            if (newsKey) CONFIG.apis.news.key = newsKey;
+            if (dataUrl) CONFIG.apis.data.source = dataUrl;
+
+            sessionStorage.setItem('adaptConfig', JSON.stringify(CONFIG));
+            
+            navigateTo(1);
+        }
+
+        // PAGE 1: Expert Generation Functions
+        document.getElementById('expertCount').addEventListener('input', function(e) {
+            document.getElementById('expertValue').textContent = e.target.value;
+        });
+
+        async function generateExperts() {
+            const count = document.getElementById('expertCount').value;
+            const market = document.getElementById('marketContext').value;
+            const requirements = document.getElementById('expertRequirements').value;
+
+            document.getElementById('loadingState1').classList.add('active');
+            document.getElementById('generateBtn').disabled = true;
+            document.getElementById('expertsGrid').style.display = 'none';
+            document.getElementById('navigation1').style.display = 'none';
+
+            await generateDemoExperts(count, market, requirements);
+
+            document.getElementById('loadingState1').classList.remove('active');
+            document.getElementById('generateBtn').disabled = false;
+            displayExperts();
+        }
+
+        async function generateDemoExperts(count, market, requirements) {
+            const expertTypes = [
+                { type: 'Value Investor', focus: 'P/E ratios, fundamentals', strength: 'Finding undervalued stocks' },
+                { type: 'Growth Investor', focus: 'Revenue growth, innovation', strength: 'Identifying high-growth potential' },
+                { type: 'Technical Analyst', focus: 'Chart patterns, momentum', strength: 'Timing market entries/exits' },
+                { type: 'Risk Manager', focus: 'Volatility, correlations', strength: 'Portfolio risk optimization' },
+                { type: 'Quant Analyst', focus: 'Statistical models', strength: 'Data-driven decisions' },
+                { type: 'Sentiment Expert', focus: 'News, social media', strength: 'Market psychology analysis' },
+                { type: 'Macro Strategist', focus: 'Economic indicators', strength: 'Big picture trends' },
+                { type: 'ESG Specialist', focus: 'Sustainability metrics', strength: 'Responsible investing' },
+                { type: 'Sector Specialist', focus: 'Industry expertise', strength: 'Sector rotation strategies' }
+            ];
+
+            experts = [];
+            for (let i = 0; i < count; i++) {
+                const expert = expertTypes[i % expertTypes.length];
+                experts.push({
+                    id: `expert_${i + 1}`,
+                    name: `${expert.type} Expert`,
+                    type: expert.type,
+                    background: `Senior ${expert.type} with 10+ years experience in ${market} markets`,
+                    focus: expert.focus,
+                    strength: expert.strength,
+                    philosophy: `Specialized approach focusing on ${expert.focus} with emphasis on ${expert.strength}`,
+                    marketContext: market,
+                    customRequirements: requirements || 'Standard criteria'
+                });
+                
+                await new Promise(resolve => setTimeout(resolve, 300));
+            }
+
+            sessionStorage.setItem('adaptExperts', JSON.stringify(experts));
+        }
+
+        function displayExperts() {
+            const grid = document.getElementById('expertsGrid');
+            grid.innerHTML = '';
+
+            experts.forEach((expert, index) => {
+                const card = document.createElement('div');
+                card.className = 'expert-card';
+                card.innerHTML = `
+                    <div class="expert-header">
+                        <div class="expert-number">${index + 1}</div>
+                        <div class="expert-type">${expert.type}</div>
+                    </div>
+                    <div class="expert-name">${expert.name}</div>
+                    <div class="expert-detail"><strong>Background:</strong> ${expert.background}</div>
+                    <div class="expert-detail"><strong>Focus:</strong> ${expert.focus}</div>
+                    <div class="expert-detail"><strong>Strength:</strong> ${expert.strength}</div>
+                    <div class="expert-detail"><strong>Philosophy:</strong> ${expert.philosophy}</div>
+                `;
+                grid.appendChild(card);
+            });
+
+            grid.style.display = 'grid';
+            document.getElementById('navigation1').style.display = 'flex';
+        }
+
+        // PAGE 2: AHP Analysis Functions
+        function displayExpertBadges() {
+            const container = document.getElementById('expertBadges');
+            if (experts.length === 0) {
+                container.innerHTML = '<span style="color: #6b7280; font-size: 10px;">No experts loaded</span>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            experts.forEach(expert => {
+                const badge = document.createElement('span');
+                badge.className = 'expert-badge';
+                badge.textContent = expert.type;
+                container.appendChild(badge);
+            });
+        }
+
+        function addCustomCriterion() {
+            const name = prompt('Enter custom criterion name:');
+            if (!name) return;
+            
+            const description = prompt('Enter brief description:');
+            if (!description) return;
+
+            const category = prompt('Which category? Enter 1 for Financial Performance, 2 for Technical Analysis:');
+            if (!category || (category !== '1' && category !== '2')) {
+                alert('Please enter 1 or 2 for category selection');
+                return;
+            }
+
+            const id = 'custom_' + Date.now();
+            customCriteria.push({ id, name, description, category });
+
+            const categoryBoxes = document.querySelectorAll('.category-box');
+            const targetCategory = category === '1' ? categoryBoxes[0] : categoryBoxes[1];
+            
+            const item = document.createElement('div');
+            item.className = 'criteria-item';
+            item.innerHTML = `
+                <input type="checkbox" class="criteria-checkbox" id="${id}" checked>
+                <label for="${id}" class="criteria-label">
+                    ${name} (Custom)
+                    <span class="info-icon">
+                        i
+                        <div class="info-tooltip">
+                            <div class="tooltip-text">${description}</div>
+                        </div>
+                    </span>
+                </label>
+            `;
+            targetCategory.appendChild(item);
+        }
+
+        async function runPairwiseAnalysis() {
+            const selectedCriteria = [];
+            const checkboxes = document.querySelectorAll('.criteria-checkbox:checked');
+            
+            checkboxes.forEach(cb => {
+                const label = cb.nextElementSibling;
+                const name = label.textContent.split('(')[0].trim();
+                selectedCriteria.push({
+                    id: cb.id,
+                    name: name
+                });
+            });
+
+            if (selectedCriteria.length < 2) {
+                alert('Please select at least 2 criteria for comparison');
+                return;
+            }
+
+            if (experts.length === 0) {
+                alert('No experts found. Please generate experts first.');
+                return;
+            }
+
+            document.getElementById('loadingState2').classList.add('active');
+            document.getElementById('analyzeBtn').disabled = true;
+            document.getElementById('resultsSection').classList.remove('visible');
+            document.getElementById('matrixSection').classList.remove('visible');
+
+            await runDemoAHPAnalysis(selectedCriteria);
+            
+            document.getElementById('loadingState2').classList.remove('active');
+            document.getElementById('analyzeBtn').disabled = false;
+            displayAHPResults();
+        }
+
+        async function runDemoAHPAnalysis(criteria) {
+            ahpWeights = {};
+            expertMatrices = {};
+
+            for (const expert of experts) {
+                const n = criteria.length;
+                const matrix = [];
+                
+                for (let i = 0; i < n; i++) {
+                    matrix[i] = new Array(n);
+                }
+                
+                for (let i = 0; i < n; i++) {
+                    for (let j = 0; j < n; j++) {
+                        if (i === j) {
+                            matrix[i][j] = 1;
+                        } else if (i < j) {
+                            const ci = criteria[i].name;
+                            const cj = criteria[j].name;
+                            let value = 1;
+                            
+                            if (expert.type.includes('Value')) {
+                                if (ci.includes('P/E')) value = 3 + Math.random() * 2;
+                                else if (cj.includes('P/E')) value = 0.2 + Math.random() * 0.3;
+                                else value = 0.8 + Math.random() * 0.4;
+                            } else if (expert.type.includes('Technical')) {
+                                if (ci.includes('RSI')) value = 2 + Math.random() * 2;
+                                else if (cj.includes('RSI')) value = 0.25 + Math.random() * 0.25;
+                                else value = 0.8 + Math.random() * 0.4;
+                            } else {
+                                value = 0.5 + Math.random() * 2;
+                            }
+                            
+                            matrix[i][j] = value;
+                            matrix[j][i] = 1 / value;
+                        }
+                    }
+                }
+                
+                expertMatrices[expert.id] = matrix;
+                
+                const weights = [];
+                for (let i = 0; i < n; i++) {
+                    let rowSum = 0;
+                    for (let j = 0; j < n; j++) {
+                        rowSum += matrix[i][j];
+                    }
+                    weights[i] = rowSum;
+                }
+                
+                const sum = weights.reduce((a, b) => a + b, 0);
+                for (let i = 0; i < n; i++) {
+                    const criterionId = criteria[i].id;
+                    if (!ahpWeights[criterionId]) ahpWeights[criterionId] = 0;
+                    ahpWeights[criterionId] += weights[i] / sum / experts.length;
+                }
+                
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+
+            sessionStorage.setItem('ahpWeights', JSON.stringify(ahpWeights));
+            sessionStorage.setItem('expertMatrices', JSON.stringify(expertMatrices));
+        }
+
+        function displayAHPResults() {
+            const container = document.getElementById('weightsColumns');
+            container.innerHTML = '';
+
+            const getCriterionName = (id) => {
+                const checkbox = document.getElementById(id);
+                if (!checkbox) return id;
+                const label = checkbox.nextElementSibling;
+                const textNode = label.childNodes[0];
+                return textNode.textContent.trim();
+            };
+
+            const financialCriteria = [];
+            const technicalCriteria = [];
+            
+            Object.entries(ahpWeights).forEach(([id, weight]) => {
+                const checkbox = document.getElementById(id);
+                if (!checkbox) return;
+                
+                const name = getCriterionName(id);
+                const item = { id, name, weight };
+                
+                const categoryBox = checkbox.closest('.category-box');
+                if (categoryBox && categoryBox.querySelector('.category-name').textContent.includes('Financial')) {
+                    financialCriteria.push(item);
+                } else {
+                    technicalCriteria.push(item);
+                }
+            });
+
+            financialCriteria.sort((a, b) => b.weight - a.weight);
+            technicalCriteria.sort((a, b) => b.weight - a.weight);
+
+            const allSorted = [...financialCriteria, ...technicalCriteria].sort((a, b) => b.weight - a.weight);
+            const rankMap = {};
+            allSorted.forEach((item, index) => {
+                rankMap[item.id] = index + 1;
+            });
+
+            const financialColumn = document.createElement('div');
+            financialColumn.className = 'weight-category';
+            let financialHTML = '<div class="weight-category-title">Financial Performance</div>';
+            
+            financialCriteria.forEach(item => {
+                const percentage = (item.weight * 100).toFixed(1);
+                financialHTML += `
+                    <div class="weight-item">
+                        <div class="weight-rank">${rankMap[item.id]}</div>
+                        <div class="weight-info">
+                            <div class="weight-name">${item.name}</div>
+                            <div class="weight-bar">
+                                <div class="weight-fill" style="width: ${percentage}%"></div>
+                            </div>
+                        </div>
+                        <div class="weight-percentage">${percentage}%</div>
+                    </div>
+                `;
+            });
+            financialColumn.innerHTML = financialHTML;
+
+            const technicalColumn = document.createElement('div');
+            technicalColumn.className = 'weight-category';
+            let technicalHTML = '<div class="weight-category-title">Technical Analysis</div>';
+            
+            technicalCriteria.forEach(item => {
+                const percentage = (item.weight * 100).toFixed(1);
+                technicalHTML += `
+                    <div class="weight-item">
+                        <div class="weight-rank">${rankMap[item.id]}</div>
+                        <div class="weight-info">
+                            <div class="weight-name">${item.name}</div>
+                            <div class="weight-bar">
+                                <div class="weight-fill" style="width: ${percentage}%"></div>
+                            </div>
+                        </div>
+                        <div class="weight-percentage">${percentage}%</div>
+                    </div>
+                `;
+            });
+            technicalColumn.innerHTML = technicalHTML;
+
+            container.appendChild(financialColumn);
+            container.appendChild(technicalColumn);
+
+            document.getElementById('resultsSection').classList.add('visible');
+            document.getElementById('continueBtn2').disabled = false;
+        }
+
+        function toggleMatrices() {
+            const matrixSection = document.getElementById('matrixSection');
+            const btn = document.querySelector('.show-matrix-btn');
+            
+            if (matrixSection.classList.contains('visible')) {
+                matrixSection.classList.remove('visible');
+                btn.textContent = 'Show Expert Matrices';
+            } else {
+                matrixSection.classList.add('visible');
+                btn.textContent = 'Hide Expert Matrices';
+                displayMatrices();
+            }
+        }
+
+        // Display expert matrices
+        function displayMatrices() {
+            const container = document.getElementById('expertMatrices');
+            container.innerHTML = '';
+
+            // Helper to get clean criterion name
+            const getCriterionName = (id) => {
+                const names = {
+                    'pricePerformance': 'Price',
+                    'peRatio': 'P/E',
+                    'volatility': 'Vol',
+                    'rsi': 'RSI',
+                    'volume': 'Volume',
+                    'sentiment': 'Sent'
+                };
+                return names[id] || id;
+            };
+
+            // Get criteria list
+            const criteria = Object.keys(ahpWeights);
+            
+            for (const [expertId, matrix] of Object.entries(expertMatrices)) {
+                const expert = experts.find(e => e.id === expertId);
+                if (!expert) continue;
+
+                const card = document.createElement('div');
+                card.className = 'matrix-card';
+                
+                let tableHTML = '<table class="matrix-table"><thead><tr><th></th>';
+                
+                // Header row with short names
+                criteria.forEach(id => {
+                    tableHTML += `<th>${getCriterionName(id)}</th>`;
+                });
+                tableHTML += '</tr></thead><tbody>';
+
+                // Matrix rows
+                matrix.forEach((row, i) => {
+                    tableHTML += `<tr><th>${getCriterionName(criteria[i])}</th>`;
+                    row.forEach((value, j) => {
+                        const cellClass = i === j ? 'matrix-diagonal' : '';
+                        const displayValue = value < 1 && value > 0 ? `1/${Math.round(1/value)}` : value.toFixed(1);
+                        tableHTML += `<td class="${cellClass}">${displayValue}</td>`;
+                    });
+                    tableHTML += '</tr>';
+                });
+                tableHTML += '</tbody></table>';
+
+                card.innerHTML = `
+                    <div class="matrix-expert-name">${expert.type} Expert</div>
+                    ${tableHTML}
+                `;
+                container.appendChild(card);
+            }
+            
+            // Store matrices in sessionStorage for results page
+            sessionStorage.setItem('expertMatrices', JSON.stringify(expertMatrices));
+        }
+
+        // PAGE 3: Stock Selection Functions
+        function initializeStockSelection() {
+            renderStockList();
+            setupStockEventListeners();
+        }
+
+        function renderStockList(filter = 'all', search = '') {
+            const list = document.getElementById('stockList');
+            list.innerHTML = '';
+            
+            stockDatabase.forEach(stock => {
+                if (filter !== 'all' && stock.sector !== filter) return;
+                if (search && !stock.symbol.toLowerCase().includes(search.toLowerCase()) &&
+                    !stock.name.toLowerCase().includes(search.toLowerCase())) return;
+                
+                const item = document.createElement('div');
+                item.className = 'stock-item' + (selectedStocks.has(stock.symbol) ? ' selected' : '');
+                item.onclick = () => toggleStock(stock.symbol);
+                
+                item.innerHTML = `
+                    <input type="checkbox" class="stock-checkbox" ${selectedStocks.has(stock.symbol) ? 'checked' : ''}>
+                    <div class="stock-symbol">${stock.symbol}</div>
+                    <div class="stock-name">${stock.name}</div>
+                    <div class="stock-sector sector-${stock.sector}">${stock.sector.toUpperCase()}</div>
+                    <div class="stock-metric">${stock.pe}</div>
+                `;
+                
+                list.appendChild(item);
+            });
+        }
+
+        function toggleStock(symbol) {
+            if (selectedStocks.has(symbol)) {
+                selectedStocks.delete(symbol);
+            } else {
+                selectedStocks.add(symbol);
+            }
+            renderStockList(currentFilter, document.getElementById('searchBox').value);
+            updateSelectedList();
+        }
+
+        function updateSelectedList() {
+            const list = document.getElementById('selectedList');
+            const count = document.getElementById('selectedCount');
+            
+            count.textContent = selectedStocks.size;
+            
+            if (selectedStocks.size === 0) {
+                list.innerHTML = '<div style="text-align: center; color: #6b7280; font-size: 10px; padding: 20px;">Click stocks to select</div>';
+                document.getElementById('continueBtn3').disabled = true;
+            } else {
+                list.innerHTML = '';
+                selectedStocks.forEach(symbol => {
+                    const stock = stockDatabase.find(s => s.symbol === symbol);
+                    const item = document.createElement('div');
+                    item.className = 'selected-item';
+                    item.innerHTML = `
+                        <span>${symbol} - ${stock.name}</span>
+                        <button class="remove-btn" onclick="removeStock('${symbol}')">×</button>
+                    `;
+                    list.appendChild(item);
+                });
+                document.getElementById('continueBtn3').disabled = false;
+                
+                // Store in sessionStorage
+                sessionStorage.setItem('selectedStocks', JSON.stringify(Array.from(selectedStocks)));
+            }
+        }
+
+        function filterSector(sector, btn) {
+            currentFilter = sector;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderStockList(sector, document.getElementById('searchBox').value);
+        }
+
+        function clearSearch() {
+            document.getElementById('searchBox').value = '';
+            renderStockList(currentFilter);
+        }
+
+        function selectAll() {
+            const search = document.getElementById('searchBox').value;
+            stockDatabase.forEach(stock => {
+                if (currentFilter !== 'all' && stock.sector !== currentFilter) return;
+                if (search && !stock.symbol.toLowerCase().includes(search.toLowerCase()) &&
+                    !stock.name.toLowerCase().includes(search.toLowerCase())) return;
+                selectedStocks.add(stock.symbol);
+            });
+            renderStockList(currentFilter, search);
+            updateSelectedList();
+        }
+
+        function clearAll() {
+            selectedStocks.clear();
+            renderStockList(currentFilter, document.getElementById('searchBox').value);
+            updateSelectedList();
+        }
+
+        function selectTop10() {
+            selectedStocks.clear();
+            ['AAPL', 'MSFT', 'NVDA', 'GOOGL', 'META', 'AMZN', 'TSLA', 'JPM', 'JNJ', 'PG'].forEach(s => selectedStocks.add(s));
+            renderStockList(currentFilter, document.getElementById('searchBox').value);
+            updateSelectedList();
+        }
+
+        function selectDiversified() {
+            selectedStocks.clear();
+            ['AAPL', 'MSFT', 'NVDA', 'JPM', 'BAC', 'V', 'JNJ', 'PFE', 'UNH', 'PG', 'KO', 'WMT', 'XOM', 'CVX', 'COP'].forEach(s => selectedStocks.add(s));
+            renderStockList(currentFilter, document.getElementById('searchBox').value);
+            updateSelectedList();
+        }
+
+        function removeStock(symbol) {
+            selectedStocks.delete(symbol);
+            renderStockList(currentFilter, document.getElementById('searchBox').value);
+            updateSelectedList();
+        }
+
+        function setupStockEventListeners() {
+            document.getElementById('searchBox').addEventListener('input', function(e) {
+                renderStockList(currentFilter, e.target.value);
+            });
+        }
+
+        // PAGE 4: Data Collection Functions
+        async function collectAllData() {
+            showLoading(true);
+            
+            const stocksArray = Array.from(selectedStocks);
+            
+            for (const symbol of stocksArray) {
+                document.getElementById('loadingStock').textContent = `Processing ${symbol}...`;
+                
+                const sheetData = SHEETS_DATA[symbol] || generateMockData(symbol);
+                stockData[symbol] = sheetData;
+                
+                sentimentData[symbol] = await generateSentiment(symbol);
+                
+                await sleep(300);
+            }
+            
+            showLoading(false);
+            displayData();
+            
+            sessionStorage.setItem('stockData', JSON.stringify(stockData));
+            sessionStorage.setItem('sentimentData', JSON.stringify(sentimentData));
+        }
+
+        function generateMockData(symbol) {
+            return {
+                Symbol: symbol,
+                Company: symbol + ' Corp.',
+                Price: 100 + Math.random() * 400,
+                Price_Change: (Math.random() - 0.5) * 10,
+                Volatility: 0.15 + Math.random() * 0.35,
+                Volume: Math.floor(Math.random() * 100000000),
+                PE_Ratio: 10 + Math.random() * 50,
+                RSI: 30 + Math.random() * 40
+            };
+        }
+
+        async function generateSentiment(symbol) {
+            const newsTemplates = [
+                `${symbol} beats quarterly earnings expectations`,
+                `Analysts upgrade ${symbol} to buy rating`,
+                `${symbol} announces new product innovation`,
+                `Market volatility affects ${symbol} performance`,
+                `${symbol} faces regulatory challenges`,
+                `Strong momentum seen in ${symbol} trading`
+            ];
+            
+            const newsCount = 3 + Math.floor(Math.random() * 3);
+            const news = [];
+            for (let i = 0; i < newsCount; i++) {
+                news.push(newsTemplates[Math.floor(Math.random() * newsTemplates.length)]);
+            }
+            
+            const sentimentScore = Math.random() * 2 - 1;
+            const sentiment = sentimentScore > 0.3 ? 'positive' : sentimentScore < -0.3 ? 'negative' : 'neutral';
+            
+            const reasoning = generateReasoning(symbol, sentiment, sentimentScore);
+            const confidence = 0.7 + Math.random() * 0.3;
+            
+            return {
+                score: sentimentScore,
+                sentiment: sentiment,
+                news: news,
+                reasoning: reasoning,
+                confidence: confidence,
+                timestamp: new Date().toISOString()
+            };
+        }
+
+        function generateReasoning(symbol, sentiment, score) {
+            const positive = [
+                `Strong buy signals based on recent price momentum and positive news coverage. Technical indicators suggest continued upward trend.`,
+                `Market sentiment highly favorable due to earnings beat and analyst upgrades. Volume patterns indicate institutional accumulation.`,
+                `Bullish outlook supported by product innovation news and sector strength. Breaking key resistance levels.`
+            ];
+            
+            const negative = [
+                `Bearish sentiment driven by regulatory concerns and market headwinds. Technical indicators showing oversold conditions.`,
+                `Negative news flow impacting short-term outlook. RSI indicates oversold territory, watch for potential reversal.`,
+                `Weak momentum amid broader market volatility. Support levels being tested, caution advised.`
+            ];
+            
+            const neutral = [
+                `Mixed signals with balanced news flow. Technical indicators suggest consolidation phase.`,
+                `Neutral stance as positive fundamentals offset by market uncertainty. Trading within established range.`,
+                `Sideways movement expected as market digests recent news. Neither overbought nor oversold.`
+            ];
+            
+            const reasoningPool = sentiment === 'positive' ? positive : sentiment === 'negative' ? negative : neutral;
+            return reasoningPool[Math.floor(Math.random() * reasoningPool.length)];
+        }
+
+        function displayData() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            Array.from(selectedStocks).forEach(symbol => {
+                const data = stockData[symbol];
+                const sentiment = sentimentData[symbol];
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="symbol-cell">${data.Symbol}</td>
+                    <td>${data.Company}</td>
+                    <td>${data.Price.toFixed(2)}</td>
+                    <td class="${data.Price_Change >= 0 ? 'change-positive' : 'change-negative'}">
+                        ${data.Price_Change >= 0 ? '+' : ''}${data.Price_Change.toFixed(1)}%
+                    </td>
+                    <td>${data.Volatility.toFixed(3)}</td>
+                    <td>${data.RSI.toFixed(1)}</td>
+                    <td>${data.PE_Ratio.toFixed(1)}</td>
+                    <td>${formatVolume(data.Volume)}</td>
+                    <td class="sentiment-cell">
+                        <span class="sentiment-badge sentiment-${sentiment.sentiment}">
+                            ${sentiment.score.toFixed(2)}
+                            <span class="sentiment-info-icon">i</span>
+                        </span>
+                        ${createTooltip(symbol, sentiment)}
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function createTooltip(symbol, sentiment) {
+            const scorePosition = ((sentiment.score + 1) / 2 * 100) + '%';
+            
+            return `
+                <div class="sentiment-tooltip">
+                    <div class="tooltip-header">${symbol} Sentiment Analysis</div>
+                    
+                    <div class="tooltip-section">
+                        <div class="tooltip-label">SENTIMENT SCORE</div>
+                        <div class="sentiment-score-bar">
+                            <div class="sentiment-score-marker" style="left: ${scorePosition}"></div>
+                            <div class="sentiment-score-text">${sentiment.score.toFixed(3)}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="tooltip-section">
+                        <div class="tooltip-label">RECENT NEWS (${sentiment.news.length} articles)</div>
+                        <div class="news-list">
+                            ${sentiment.news.map(n => `<div class="news-item">${n}</div>`).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="tooltip-section">
+                        <div class="tooltip-label">AI REASONING</div>
+                        <div class="ai-reasoning">${sentiment.reasoning}</div>
+                    </div>
+                    
+                    <div class="tooltip-section">
+                        <div class="tooltip-label">CONFIDENCE LEVEL</div>
+                        <div class="confidence-level">
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" style="width: ${sentiment.confidence * 100}%"></div>
+                            </div>
+                            <span>${(sentiment.confidence * 100).toFixed(0)}%</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function formatVolume(volume) {
+            if (volume >= 1000000) {
+                return (volume / 1000000).toFixed(1) + 'M';
+            } else if (volume >= 1000) {
+                return (volume / 1000).toFixed(1) + 'K';
+            }
+            return volume.toString();
+        }
+
+        function showLoading(show) {
+            document.getElementById('loadingOverlay').classList.toggle('active', show);
+        }
+
+        function refreshData() {
+            collectAllData();
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // PAGE 5: TOPSIS Analysis Functions
+        function displayAHPWeights() {
+            const container = document.getElementById('weightsDisplay');
+            
+            const criteriaNames = {
+                'pricePerformance': 'Price Performance',
+                'peRatio': 'P/E Ratio',
+                'volatility': 'Volatility',
+                'rsi': 'RSI',
+                'volume': 'Trading Volume',
+                'sentiment': 'Market Sentiment'
+            };
+            
+            const weights = Object.keys(ahpWeights).length > 0 ? ahpWeights : {
+                'pricePerformance': 0.20,
+                'peRatio': 0.18,
+                'volatility': 0.15,
+                'rsi': 0.17,
+                'volume': 0.12,
+                'sentiment': 0.18
+            };
+            
+            // Sort weights by value for overall ranking
+            const sortedWeights = Object.entries(weights)
+                .map(([key, value]) => ({ key, value, name: criteriaNames[key] || key }))
+                .sort((a, b) => b.value - a.value);
+            
+            // Create rank map
+            const rankMap = {};
+            sortedWeights.forEach((item, index) => {
+                rankMap[item.key] = index + 1;
+            });
+            
+            // Categorize criteria
+            const financialCriteria = ['pricePerformance', 'peRatio', 'volatility'];
+            const technicalCriteria = ['rsi', 'volume', 'sentiment'];
+            
+            container.innerHTML = '<div class="weights-grid"></div>';
+            const grid = container.querySelector('.weights-grid');
+            
+            // Financial Performance Column
+            const financialGroup = document.createElement('div');
+            financialGroup.className = 'weight-category-group';
+            let financialHTML = '<div class="weight-category-label">FINANCIAL PERFORMANCE</div>';
+            
+            financialCriteria.forEach(key => {
+                if (weights[key] !== undefined) {
+                    const percentage = (weights[key] * 100).toFixed(1);
+                    financialHTML += `
+                        <div class="weight-row">
+                            <div class="weight-rank">${rankMap[key]}</div>
+                            <div class="weight-name">${criteriaNames[key]}</div>
+                            <div class="weight-bar">
+                                <div class="weight-fill" style="width: ${percentage}%"></div>
+                            </div>
+                            <div class="weight-value">${percentage}%</div>
+                        </div>
+                    `;
+                }
+            });
+            financialGroup.innerHTML = financialHTML;
+            
+            // Technical Analysis Column
+            const technicalGroup = document.createElement('div');
+            technicalGroup.className = 'weight-category-group';
+            let technicalHTML = '<div class="weight-category-label">TECHNICAL ANALYSIS</div>';
+            
+            technicalCriteria.forEach(key => {
+                if (weights[key] !== undefined) {
+                    const percentage = (weights[key] * 100).toFixed(1);
+                    technicalHTML += `
+                        <div class="weight-row">
+                            <div class="weight-rank">${rankMap[key]}</div>
+                            <div class="weight-name">${criteriaNames[key]}</div>
+                            <div class="weight-bar">
+                                <div class="weight-fill" style="width: ${percentage}%"></div>
+                            </div>
+                            <div class="weight-value">${percentage}%</div>
+                        </div>
+                    `;
+                }
+            });
+            technicalGroup.innerHTML = technicalHTML;
+            
+            grid.appendChild(financialGroup);
+            grid.appendChild(technicalGroup);
+        }
+
+        function runTOPSIS() {
+            const stocksArray = Array.from(selectedStocks);
+            
+            const matrix = [];
+            const stocks = [];
+            
+            stocksArray.forEach(symbol => {
+                const data = stockData[symbol];
+                const sentiment = sentimentData[symbol];
+                
+                if (!data) return;
+                
+                stocks.push({
+                    symbol: symbol,
+                    company: data.Company || symbol,
+                    data: data,
+                    sentiment: sentiment
+                });
+                
+                matrix.push([
+                    data.Price_Change || 0,
+                    data.PE_Ratio ? 1/data.PE_Ratio : 0.01,
+                    data.Volatility ? 1/data.Volatility : 1,
+                    data.RSI || 50,
+                    Math.log10(data.Volume || 1000),
+                    sentiment ? sentiment.score : 0
+                ]);
+            });
+            
+            if (matrix.length === 0) {
+                alert('No stock data available for analysis');
+                return;
+            }
+            
+            const normalizedMatrix = normalizeMatrix(matrix);
+            const weightedMatrix = applyWeights(normalizedMatrix);
+            const ideal = findIdealSolution(weightedMatrix);
+            const antiIdeal = findAntiIdealSolution(weightedMatrix);
+            
+            topsisResults = [];
+            for (let i = 0; i < stocks.length; i++) {
+                const dPositive = euclideanDistance(weightedMatrix[i], ideal);
+                const dNegative = euclideanDistance(weightedMatrix[i], antiIdeal);
+                const score = dNegative / (dPositive + dNegative + 0.0001);
+                
+                topsisResults.push({
+                    ...stocks[i],
+                    dPositive: dPositive,
+                    dNegative: dNegative,
+                    score: score
+                });
+            }
+            
+            topsisResults.sort((a, b) => b.score - a.score);
+            
+            displayTOPSISResults();
+            calculatePortfolioAllocation();
+            
+            document.getElementById('continueBtn5').disabled = false;
+            
+            sessionStorage.setItem('topsisResults', JSON.stringify(topsisResults));
+        }
+
+        function normalizeMatrix(matrix) {
+            const normalized = [];
+            const cols = matrix[0].length;
+            
+            for (let j = 0; j < cols; j++) {
+                let sumSquares = 0;
+                for (let i = 0; i < matrix.length; i++) {
+                    sumSquares += matrix[i][j] * matrix[i][j];
+                }
+                const norm = Math.sqrt(sumSquares);
+                
+                for (let i = 0; i < matrix.length; i++) {
+                    if (!normalized[i]) normalized[i] = [];
+                    normalized[i][j] = norm > 0 ? matrix[i][j] / norm : 0;
+                }
+            }
+            
+            return normalized;
+        }
+
+        function applyWeights(matrix) {
+            const weighted = [];
+            const weights = [
+                ahpWeights.pricePerformance || 0.20,
+                ahpWeights.peRatio || 0.18,
+                ahpWeights.volatility || 0.15,
+                ahpWeights.rsi || 0.17,
+                ahpWeights.volume || 0.12,
+                ahpWeights.sentiment || 0.18
+            ];
+            
+            for (let i = 0; i < matrix.length; i++) {
+                weighted[i] = [];
+                for (let j = 0; j < matrix[i].length; j++) {
+                    weighted[i][j] = matrix[i][j] * weights[j];
+                }
+            }
+            
+            return weighted;
+        }
+
+        function findIdealSolution(matrix) {
+            const ideal = [];
+            for (let j = 0; j < matrix[0].length; j++) {
+                let best = matrix[0][j];
+                for (let i = 1; i < matrix.length; i++) {
+                    best = Math.max(best, matrix[i][j]);
+                }
+                ideal.push(best);
+            }
+            return ideal;
+        }
+
+        function findAntiIdealSolution(matrix) {
+            const antiIdeal = [];
+            for (let j = 0; j < matrix[0].length; j++) {
+                let worst = matrix[0][j];
+                for (let i = 1; i < matrix.length; i++) {
+                    worst = Math.min(worst, matrix[i][j]);
+                }
+                antiIdeal.push(worst);
+            }
+            return antiIdeal;
+        }
+
+        function euclideanDistance(a, b) {
+            let sum = 0;
+            for (let i = 0; i < a.length; i++) {
+                sum += Math.pow(a[i] - b[i], 2);
+            }
+            return Math.sqrt(sum);
+        }
+
+        function displayTOPSISResults() {
+            const tbody = document.getElementById('topsisBody');
+            tbody.innerHTML = '';
+            
+            topsisResults.forEach((result, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="rank-cell">
+                        <span class="rank-badge ${index < 3 ? 'top3' : ''}">${index + 1}</span>
+                    </td>
+                    <td class="symbol-cell">${result.symbol}</td>
+                    <td>${result.company}</td>
+                    <td class="distance-positive">${result.dPositive.toFixed(4)}</td>
+                    <td class="distance-negative">${result.dNegative.toFixed(4)}</td>
+                    <td class="score-cell">${result.score.toFixed(4)}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function calculatePortfolioAllocation() {
+            const container = document.getElementById('allocationList');
+            container.innerHTML = '';
+            
+            const topStocks = topsisResults.slice(0, Math.min(6, topsisResults.length));
+            const totalScore = topStocks.reduce((sum, s) => sum + s.score, 0);
+            
+            topStocks.forEach((stock, index) => {
+                const allocation = (stock.score / totalScore * 100).toFixed(1);
+                
+                const item = document.createElement('div');
+                item.className = 'allocation-item';
+                item.innerHTML = `
+                    <div class="allocation-rank">${index + 1}</div>
+                    <div class="allocation-stock">${stock.symbol}</div>
+                    <div class="allocation-bar">
+                        <div class="allocation-fill" style="width: ${allocation}%"></div>
+                    </div>
+                    <div class="allocation-percent">${allocation}%</div>
+                `;
+                container.appendChild(item);
+            });
+            
+            sessionStorage.setItem('portfolioAllocation', JSON.stringify(topStocks));
+        }
+
+        // PAGE 6: Results Functions
+        function displayFinalResults() {
+            generateAISummary();
+            displayFinalTOPSIS();
+        }
+
+        function generateAISummary() {
+            if (topsisResults.length === 0) return;
+            
+            const topStock = topsisResults[0];
+            const avgSentiment = Object.values(sentimentData).reduce((sum, s) => sum + s.score, 0) / Object.keys(sentimentData).length;
+            
+            const summary = `
+                <div class="summary-point"><strong>Top Pick:</strong> ${topStock.symbol} with superior TOPSIS score</div>
+                <div class="summary-point"><strong>Market Sentiment:</strong> Overall ${avgSentiment > 0 ? 'positive' : 'negative'} sentiment (${avgSentiment.toFixed(2)})</div>
+                <div class="summary-point"><strong>Risk Profile:</strong> Portfolio shows ${getVolatilityProfile()} volatility with diversification</div>
+                <div class="summary-point"><strong>Expert Consensus:</strong> ${experts.length} AI experts analyzed the portfolio</div>
+                <div class="summary-point"><strong>Recommendation:</strong> ${getRecommendation()}</div>
+            `;
+            
+            document.getElementById('aiSummary').innerHTML = summary;
+        }
+
+        function getVolatilityProfile() {
+            if (topsisResults.length === 0) return 'moderate';
+            const avgVol = topsisResults.reduce((sum, r) => sum + (r.data.Volatility || 0.3), 0) / topsisResults.length;
+            return avgVol < 0.2 ? 'low' : avgVol < 0.35 ? 'moderate' : 'high';
+        }
+
+        function getRecommendation() {
+            const volatility = getVolatilityProfile();
+            if (volatility === 'high') {
+                return 'Consider reducing position sizes or adding defensive assets';
+            } else if (topsisResults[0] && topsisResults[0].score > 0.7) {
+                return 'Strong conviction portfolio - proceed with recommended allocations';
+            } else {
+                return 'Moderate opportunity - consider dollar-cost averaging';
+            }
+        }
+
+        function displayFinalTOPSIS() {
+            const tbody = document.getElementById('topsisResultsFinal');
+            tbody.innerHTML = '';
+            
+            const topStocks = topsisResults.slice(0, Math.min(6, topsisResults.length));
+            const totalScore = topStocks.reduce((sum, s) => sum + s.score, 0);
+            
+            topStocks.forEach((result, index) => {
+                const allocation = (result.score / totalScore * 100).toFixed(1);
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><span class="rank-badge">${index + 1}</span></td>
+                    <td>${result.symbol}</td>
+                    <td>${result.score.toFixed(3)}</td>
+                    <td>${allocation}%</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function downloadExcel() {
+            const wb = XLSX.utils.book_new();
+            
+            // Summary sheet
+            const summaryData = [
+                ['ADAPT Analysis Results'],
+                ['Date', new Date().toLocaleDateString()],
+                ['Stocks Analyzed', selectedStocks.size],
+                ['AI Experts', experts.length],
+                ['Top Recommendation', topsisResults[0]?.symbol || 'N/A']
+            ];
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryData), 'Summary');
+            
+            // Experts sheet
+            const expertsData = [['Expert', 'Type', 'Focus']];
+            experts.forEach(e => expertsData.push([e.name, e.type, e.focus]));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(expertsData), 'Experts');
+            
+            // AHP Weights
+            const weightsData = [['Criterion', 'Weight']];
+            Object.entries(ahpWeights).forEach(([k, v]) => weightsData.push([k, v]));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(weightsData), 'AHP Weights');
+            
+            // Expert Matrices (if available)
+            if (Object.keys(expertMatrices).length > 0) {
+                const matrixData = [];
+                matrixData.push(['Expert Pairwise Comparison Matrices']);
+                matrixData.push([]);
+                
+                const criteria = Object.keys(ahpWeights);
+                for (const [expertId, matrix] of Object.entries(expertMatrices)) {
+                    const expert = experts.find(e => e.id === expertId);
+                    if (expert) {
+                        matrixData.push([expert.type + ' Expert']);
+                        
+                        // Header row
+                        const headerRow = [''];
+                        criteria.forEach(c => headerRow.push(c));
+                        matrixData.push(headerRow);
+                        
+                        // Matrix rows
+                        matrix.forEach((row, i) => {
+                            const matrixRow = [criteria[i]];
+                            row.forEach(val => matrixRow.push(val));
+                            matrixData.push(matrixRow);
+                        });
+                        matrixData.push([]);
+                    }
+                }
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(matrixData), 'AHP Matrices');
+            }
+            
+            // Stock Data
+            const stocksData = [['Symbol', 'Price', 'Change%', 'P/E', 'RSI', 'Sentiment']];
+            Object.entries(stockData).forEach(([symbol, data]) => {
+                stocksData.push([
+                    symbol,
+                    data.Price,
+                    data.Price_Change,
+                    data.PE_Ratio,
+                    data.RSI,
+                    sentimentData[symbol]?.score || 0
+                ]);
+            });
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(stocksData), 'Stock Data');
+            
+            // TOPSIS Results
+            const topsisData = [['Rank', 'Symbol', 'Score', 'D+', 'D-']];
+            topsisResults.forEach((r, i) => {
+                topsisData.push([
+                    i+1, 
+                    r.symbol, 
+                    r.score,
+                    r.dPositive || 0,
+                    r.dNegative || 0
+                ]);
+            });
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(topsisData), 'TOPSIS Results');
+            
+            XLSX.writeFile(wb, 'ADAPT_Analysis_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+        }
+
+        function startNew() {
+            sessionStorage.clear();
+            experts = [];
+            ahpWeights = {};
+            selectedStocks.clear();
+            stockData = {};
+            sentimentData = {};
+            topsisResults = [];
+            expertMatrices = {};
+            customCriteria = [];
+            currentFilter = 'all';
+            navigateTo(0);
+        }
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load any existing sessionStorage data
+            const savedExperts = sessionStorage.getItem('adaptExperts');
+            if (savedExperts) experts = JSON.parse(savedExperts);
+            
+            const savedWeights = sessionStorage.getItem('ahpWeights');
+            if (savedWeights) ahpWeights = JSON.parse(savedWeights);
+            
+            const savedMatrices = sessionStorage.getItem('expertMatrices');
+            if (savedMatrices) expertMatrices = JSON.parse(savedMatrices);
+            
+            const savedStocks = sessionStorage.getItem('selectedStocks');
+            if (savedStocks) {
+                JSON.parse(savedStocks).forEach(s => selectedStocks.add(s));
+            }
+            
+            const savedStockData = sessionStorage.getItem('stockData');
+            if (savedStockData) stockData = JSON.parse(savedStockData);
+            
+            const savedSentiment = sessionStorage.getItem('sentimentData');
+            if (savedSentiment) sentimentData = JSON.parse(savedSentiment);
+            
+            const savedTopsis = sessionStorage.getItem('topsisResults');
+            if (savedTopsis) topsisResults = JSON.parse(savedTopsis);
+            
+            console.log('ADAPT Single Page Application Ready');
+        });
+    </script>
+</body>
+</html>
